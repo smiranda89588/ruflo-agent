@@ -37,25 +37,13 @@ class AdminTokenManager {
 		// if admin token is set, don't display it
 		if (!this.enabled || config.ADMIN_TOKEN) return;
 
-		let port = process.env.PORT
-			? parseInt(process.env.PORT)
-			: process.argv.includes("--port")
-				? parseInt(process.argv[process.argv.indexOf("--port") + 1])
-				: undefined;
+		// In dev, Vite can auto-pick a new port (e.g. 5174) if 5173 is taken.
+		// Avoid logging an incorrect absolute URL: log a relative link that works on any origin.
+		const relative = `/?token=${this.token}`;
+		const origin = (config.PUBLIC_ORIGIN || "").trim();
+		const url = origin ? `${origin.replace(/\/$/, "")}${relative}` : relative;
 
-		if (!port) {
-			const mode = process.argv.find((arg) => arg === "preview" || arg === "dev");
-			if (mode === "preview") {
-				port = 4173;
-			} else if (mode === "dev") {
-				port = 5173;
-			} else {
-				port = 3000;
-			}
-		}
-
-		const url = (config.PUBLIC_ORIGIN || `http://localhost:${port}`) + "?token=";
-		logger.info(`[ADMIN] You can login with ${url + this.token}`);
+		logger.info(`[ADMIN] You can login with ${url}`);
 	}
 }
 

@@ -1,7 +1,7 @@
 import { authCondition } from "$lib/server/auth";
 import { collections } from "$lib/server/database";
 import { config } from "$lib/server/config";
-import { models, validModelIdSchema } from "$lib/server/models";
+import { defaultModel, models, validModelIdSchema } from "$lib/server/models";
 import { ERROR_MESSAGES } from "$lib/stores/errors";
 import type { Message } from "$lib/types/Message";
 import { error } from "@sveltejs/kit";
@@ -107,11 +107,19 @@ export async function POST({ request, locals, params, getClientAddress }) {
 		);
 	}
 
-	// fetch the model
-	const model = models.find((m) => m.id === conv.model);
-
+	// fetch the model; self-heal stale conversations to the current default
+	let model = models.find((m) => m.id === conv.model);
 	if (!model) {
-		error(410, "Model not available anymore");
+		logger.warn(
+			{ conversationId: convId.toString(), missingModel: conv.model, fallbackModel: defaultModel.id },
+			"[conversation] Stored model unavailable, falling back to default"
+		);
+		conv.model = defaultModel.id;
+		model = defaultModel;
+		await collections.conversations.updateOne(
+			{ _id: convId },
+			{ $set: { model: defaultModel.id, updatedAt: new Date() } }
+		);
 	}
 
 	// finally parse the content of the request

@@ -5,13 +5,8 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --production
 
-# Pre-install MCP backends for faster startup (avoids npx download on first call)
-# Each installed separately so one failure doesn't block others
-RUN npm install -g ruvector || true
-RUN npm install -g ruflo || true
-RUN npm install -g agentic-flow@alpha || true
-RUN npm install -g gemini-mcp-server || true
-RUN npm install -g @openai/codex || true
+# Skip global MCP backend pre-installs during image build.
+# These packages can still be resolved on demand at runtime.
 
 COPY index.js ./
 COPY mcp-stdio-kernel.js ./

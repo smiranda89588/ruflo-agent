@@ -77,9 +77,9 @@ class ConfigManager {
 
 	get(key: ConfigKey): string {
 		if (!this.ConfigManagerEnabled) {
-			return keysFromEnv[key] || "";
+			return keysFromEnv[key] || process.env[key] || "";
 		}
-		return this.keysFromDB[key] || keysFromEnv[key] || "";
+		return this.keysFromDB[key] || keysFromEnv[key] || process.env[key] || "";
 	}
 
 	async updateSemaphore() {
